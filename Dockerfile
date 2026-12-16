@@ -1,8 +1,8 @@
 # develop container
-FROM node:24 AS develop
+FROM node:24-trixie AS develop
 
 # build container
-FROM node:24 AS build
+FROM node:24-trixie AS build
 USER node
 
 COPY --chown=node:node . /app
@@ -12,11 +12,12 @@ WORKDIR /app
 # TerriaJS's postinstall needs the Gulp installed by this project's devDependencies.
 ENV PATH="/app/node_modules/.bin:${PATH}"
 
+# Could install with --frozen-lockfile to ensure exact versions from yarn.lock (not sure why they don't upstream)
 RUN yarn install --network-timeout 1000000
 RUN yarn gulp release
 
 # deploy container
-FROM node:24-slim AS deploy
+FROM node:24-trixie-slim AS deploy
 
 # terriajs-server registers no SIGTERM/SIGINT handlers, and node:24-slim has no init
 # system, so without tini as PID 1, `docker stop` (and Kubernetes' pod termination,
@@ -24,7 +25,9 @@ FROM node:24-slim AS deploy
 # until the grace period expires and it gets SIGKILLed. tini forwards the signal to
 # node and reaps zombies, so shutdown is immediate. Installed as root, before USER
 # node, since apt-get needs root.
-RUN apt-get update && apt-get install -y --no-install-recommends tini \
+RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
+  && apt-get install -y --no-install-recommends tini \
   && rm -rf /var/lib/apt/lists/*
 
 USER node
