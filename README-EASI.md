@@ -99,7 +99,7 @@ Available TerriaJS versions: https://registry.yarnpkg.com/terriajs-server/.
 
 ### Build docker image
 
-Build a local image with `docker build -t easi-terriamap .`.
+Build a local image with `docker build --platform=linux/amd64 -t easi-terriamap .`.
 
 It can be helpful to consider this a release candidate (for local tracking) before a final image is pushed to ECR, e.g:
 - `easi-terriamap:yyyy.mm.NN-rcX` *where yyyy=year, mm=month, NN=index of releases this month, rcX=optional release candidate number X*
@@ -122,6 +122,28 @@ This helps keep a record of relevant changes and customisations.
 - Group CVEs by their affected packages (multiple CVEs may refer to the same package versions).
 
 > Ensure there are no Critical issues at the time the image is pushed to ECR
+
+
+### Test terriamap locally
+
+Optional. To run the app in a local container follow this pattern
+
+```bash
+localhost$ docker run -it --platform=linux/amd64 --publish 3001:3001 --name terria easi-terriamap:latest /bin/bash
+
+# optionally copy in test config files
+# docker cp ./prod-files/serverconfig.json terria:/app/
+# docker cp ./prod-files/wwwroot/config.json terria:/app/wwwroot/
+# docker cp ./prod-files/wwwroot/init/*.json terria:/app/wwwroot/init/
+
+node@-----:/app$ node ./node_modules/terriajs-server/lib/app.js --config-file serverconfig.json
+
+# In a browser: localhost:3001
+```
+
+> The config and init JSON files in this repo are simplified versions of what is deployed. Replace these for local testing if required.
+Each deployed instance can provide its own config and init JSON files, which are written to the container by flux/helm and called in the deployed container accordingly.
+
 
 ### Push image to ECR Global (EASI-CSIRO)
 
@@ -152,7 +174,7 @@ docker push 444488357543.dkr.ecr.ap-southeast-2.amazonaws.com/easi-terriamap:$(T
 
 ## Recent Trivy/Scout results
 
-### easi-terriamap:2026.12.0
+### easi-terriamap:2026.12.2
 
 Upgrade base to `trixie` and add some npm constraints.
 
